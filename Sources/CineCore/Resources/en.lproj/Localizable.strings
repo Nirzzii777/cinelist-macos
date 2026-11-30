@@ -1190,3 +1190,32 @@
 "Кино 2000–2009" = "Movies of 2000–2009";
 "Кино 2010–2019" = "Movies of 2010–2019";
 "Кино 2020–2029" = "Movies of 2020–2029";
+
+/* Batch actions in the movie library */
+"Выбрать фильмы" = "Select movies";
+"Выбрано фильмов: %lld" = "Movies selected: %lld";
+"Изменить выбранные" = "Edit selected";
+"Массовые действия" = "Batch actions";
+"Действие" = "Action";
+"Добавить тег" = "Add a tag";
+"Сменить приоритет" = "Set priority";
+"Добавить в подборку" = "Add to collection";
+"Название тега" = "Tag name";
+"Теги библиотеки" = "Library tags";
+"Введите один тег без запятых." = "Enter one tag without commas.";
+"Новый приоритет" = "New priority";
+"Выберите подборку" = "Choose a collection";
+"Создайте подборку в разделе «Коллекции»." = "Create a collection in Collections first.";
+"Предпросмотр" = "Preview";
+"Изменится %lld из %lld" = "%lld of %lld will change";
+"Тег будет добавлен" = "Tag will be added";
+"Будет добавлен в подборку" = "Will be added to collection";
+"Тег уже есть" = "Tag already applied";
+"Без изменений" = "Unchanged";
+"Уже в подборке" = "Already in collection";
+"Нет в «Хочу посмотреть»" = "Outside the watchlist";
+"Укажите тег или подборку, чтобы увидеть изменения." = "Enter a tag or choose a collection to preview changes.";
+"Проверьте параметры и выбор фильмов." = "Check the action settings and selected movies.";
+"Применить" = "Apply";
+"Проверьте выбор фильмов в библиотеке." = "Check which movies are selected in the library.";
+"Библиотека изменилась. Проверьте предпросмотр и повторите." = "The library has changed. Review the preview and try again.";

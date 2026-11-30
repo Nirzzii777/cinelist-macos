@@ -4,6 +4,8 @@ import CineCore
 struct LibraryView: View {
     @EnvironmentObject var store: AppStore
     @State private var filtersOpen = false
+    @State private var selection: Set<UUID>?
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -26,18 +28,14 @@ struct LibraryView: View {
                 Picker(localized("Вид библиотеки"), selection: Binding(get: { store.archive.settings.libraryTable }, set: { value in store.update("") { $0.settings.libraryTable = value } })) { Image(systemName: "square.grid.2x2").tag(false); Image(systemName: "list.bullet").tag(true) }.labelsHidden().pickerStyle(.segmented).frame(width: 70)
             }.controlSize(.small).padding(.horizontal, 24).padding(.vertical, 12)
             Divider()
-            HStack {
-                Text(localized("Фильмов: \(store.visibleMovies.count)")).monospacedDigit().secondaryText()
-                Spacer()
-                if !store.filter.isEmpty { Button(localized("Сбросить фильтры")) { store.filter = MovieFilter() }.buttonStyle(.link) }
-            }.font(.caption).padding(.horizontal, 24).padding(.vertical, 12)
+            selectionBar
             if store.archive.movies.isEmpty {
                 EmptyState(title: localized("Библиотека ждёт первый фильм"), detail: localized("Добавьте его вручную или найдите в TMDB."), action: localized("Добавить фильм")) { store.sheet = .movie(Movie()) }; Spacer()
             } else if store.visibleMovies.isEmpty {
                 EmptyState(icon: "magnifyingglass", title: localized("Ничего не найдено"), detail: localized("Попробуйте другое название или ослабьте фильтры."), action: localized("Сбросить поиск и фильтры")) { store.search = ""; store.filter = MovieFilter() }; Spacer()
             } else if store.archive.settings.libraryTable {
                 Table(store.visibleMovies) {
-                    TableColumn(localized("Фильм")) { movie in Button { store.show(movie.id) } label: { HStack { if movie.favorite { Image(systemName: "heart.fill").foregroundStyle(Palette.accent).font(.caption) }; Text(movie.title).lineLimit(2) } }.buttonStyle(.plain).help(movie.title) }.width(min: 160, ideal: 190)
+                    TableColumn(localized("Фильм")) { movie in tableTitle(movie) }.width(min: 160, ideal: 190)
                     TableColumn(localized("Год")) { Text($0.year.map(String.init) ?? "—").secondaryText() }.width(45)
                     TableColumn(localized("Длительность")) { Text($0.runtime.map { localized("\($0) мин") } ?? "—").secondaryText() }.width(90)
                     TableColumn(localized("Моя оценка")) { Text(Rating.text($0.rating)).foregroundStyle(Palette.accent) }.width(80)
@@ -45,9 +43,66 @@ struct LibraryView: View {
                     TableColumn(localized("Статус")) { Text(store.data.watched.contains($0.id) ? localized("Просмотрено") : localized("Не просмотрено")).font(.caption).secondaryText() }.width(95)
                 }.padding(.horizontal, 18)
             } else {
-                ScrollView { MovieGrid(movies: store.visibleMovies).scrollTargetLayout().padding(.horizontal, 24).padding(.bottom, 24) }.scrollPosition(id: $store.libraryAnchor)
+                ScrollView {
+                    MovieGrid(movies: store.visibleMovies, selection: selection, activate: activate)
+                        .scrollTargetLayout().padding(.horizontal, 24).padding(.bottom, 24)
+                }.scrollPosition(id: $store.libraryAnchor)
             }
+        }.onChange(of: store.data.queryRevision) {
+            selection = selection?.filter { store.data.byID[$0] != nil }
         }
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: 12) {
+            if let selection {
+                Text(localized("Выбрано фильмов: \(selection.count)")).monospacedDigit().secondaryText()
+                Button(localized("Выбрать найденные")) {
+                    self.selection?.formUnion(store.visibleMovies.map(\.id))
+                }.disabled(store.visibleMovies.isEmpty)
+                if !selection.isEmpty {
+                    Button(localized("Снять выбор")) { self.selection = [] }.buttonStyle(.link)
+                }
+                Spacer(minLength: 8)
+                Button(localized("Изменить выбранные")) { store.sheet = .movieBatch(selection) }
+                    .buttonStyle(PrimaryButtonStyle()).disabled(selection.isEmpty)
+                Button(localized("Готово")) { self.selection = nil }
+            } else {
+                Text(localized("Фильмов: \(store.visibleMovies.count)")).monospacedDigit().secondaryText()
+                Spacer()
+                if !store.filter.isEmpty {
+                    Button(localized("Сбросить фильтры")) { store.filter = MovieFilter() }.buttonStyle(.link)
+                }
+                Button { selection = [] } label: {
+                    Label(localized("Выбрать фильмы"), systemImage: "checkmark.square")
+                }.disabled(store.archive.movies.isEmpty)
+            }
+        }.font(.caption).controlSize(.small).padding(.horizontal, 24).padding(.vertical, 10)
+    }
+
+    private func tableTitle(_ movie: Movie) -> some View {
+        let isSelected = selection?.contains(movie.id)
+        return Button { activate(movie.id) } label: {
+            HStack {
+                if let isSelected {
+                    Image(systemName: isSelected ? "checkmark.square.fill" : "square")
+                        .foregroundStyle(isSelected ? Palette.accent : Palette.secondary)
+                }
+                if movie.favorite {
+                    Image(systemName: "heart.fill").foregroundStyle(Palette.accent).font(.caption)
+                }
+                Text(movie.title).lineLimit(2)
+                Spacer(minLength: 0)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain).help(movie.title)
+            .accessibilityLabel(movie.title)
+            .accessibilityAddTraits(isSelected == true ? [.isSelected] : [])
+    }
+
+    private func activate(_ id: UUID) {
+        guard let selection else { store.show(id); return }
+        if selection.contains(id) { self.selection?.remove(id) }
+        else { self.selection?.insert(id) }
     }
 }
 

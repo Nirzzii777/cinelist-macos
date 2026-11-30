@@ -27,6 +27,11 @@ import Vision
                 if args.contains("--quit-after-audit") { exit(EXIT_SUCCESS) }
                 return
             }
+            if args.contains("--ui-audit-movie-batch") {
+                try await movieBatch(store, window: window, output: output)
+                if args.contains("--quit-after-audit") { exit(EXIT_SUCCESS) }
+                return
+            }
             var report: [String] = []
             func record(_ name: String, window target: NSWindow? = nil) throws {
                 try capture(target ?? window, to: output.appendingPathComponent(name + ".png")); report.append(name)
@@ -275,6 +280,58 @@ import Vision
         _ = try await record("new-personal")
         try report.joined(separator: "\n").write(to: output.appendingPathComponent("audit.txt"), atomically: true, encoding: .utf8)
         print("Проверено экранов CINELIST: \(report.count)")
+    }
+
+    private static func movieBatch(_ store: AppStore, window: NSWindow, output: URL) async throws {
+        guard store.isDemo else { throw CineError.invalid("Batch action audit requires an isolated demo archive.") }
+        let movies = [Movie(title: "Batch Audit Atlas"), Movie(title: "Batch Audit Beacon")]
+        let selected = Set(movies.map(\.id))
+        let queued = WatchlistEntry(movieID: movies[0].id, priority: .low, note: "Audit queue note")
+        guard await store.commit("", { archive in
+            archive.movies.append(contentsOf: movies)
+            archive.watchlist.append(queued)
+        }) else { throw CineError.invalid("Could not prepare batch audit movies.") }
+
+        store.page = .library
+        store.search = "Batch Audit"
+        window.setContentSize(CGSize(width: 960, height: 640))
+        for (table, viewName) in [(false, "grid"), (true, "table")] {
+            guard await store.commit("", { archive in
+                archive.settings.libraryTable = table
+                try archive.setQueue(queued.movieID, included: true, priority: .low)
+            }) else { throw CineError.invalid("Could not prepare \(viewName) batch audit.") }
+            try await Task.sleep(for: .milliseconds(650))
+            try clickText(localized("Выбрать фильмы"), in: window)
+            try await Task.sleep(for: .milliseconds(300))
+            for movie in movies {
+                try clickText(movie.title, in: window)
+                try await Task.sleep(for: .milliseconds(250))
+            }
+            try capture(window, to: output.appendingPathComponent("selected-\(viewName).png"))
+            try clickText(localized("Изменить выбранные"), in: window)
+            try await Task.sleep(for: .milliseconds(550))
+            guard case .movieBatch(let ids) = store.sheet, ids == selected, let sheet = window.attachedSheet else {
+                throw CineError.invalid("The batch editor did not open for the selected \(viewName) movies.")
+            }
+            try clickText(localized("Сменить приоритет"), in: sheet)
+            try await Task.sleep(for: .milliseconds(400))
+            try capture(sheet, to: output.appendingPathComponent("priority-preview-\(viewName).png"))
+            let preview = try recognizedText(sheet)
+            guard movies.allSatisfy({ preview.contains($0.title) }),
+                  preview.contains(localized("Изменится \(1) из \(2)")) else {
+                throw CineError.invalid("The preview did not show both movies and one eligible change.")
+            }
+            try clickText(localized("Применить"), in: sheet)
+            try await Task.sleep(for: .milliseconds(850))
+            var expected = queued
+            expected.priority = .normal
+            guard window.attachedSheet == nil,
+                  store.archive.watchlist.filter({ selected.contains($0.movieID) }) == [expected] else {
+                throw CineError.invalid("The batch priority edit did not preserve the queue entry.")
+            }
+            try clickText(localized("Готово"), in: window)
+        }
+        try "Passed grid and table batch action checks.\n".write(to: output.appendingPathComponent("audit.txt"), atomically: true, encoding: .utf8)
     }
 
     private static func recaps(_ store: AppStore, window: NSWindow, output: URL) async throws {

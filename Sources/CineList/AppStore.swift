@@ -11,7 +11,8 @@ enum SectionPage: String, CaseIterable, Identifiable {
 }
 enum SheetRoute: Identifiable {
     case movie(Movie), search, watch(WatchEvent, Bool), collection(FilmCollection), achievement(Achievement), tonight, settings, addToCollection(UUID), franchise(UUID?, String, Int?), rating(UUID), award(UUID), pickWatch, franchisePreview(TMDBCollectionDetails, UUID?), plannedMovie(Movie, Priority), recap(UUID)
-    var id: String { switch self { case .movie(let m): "movie\(m.id)"; case .search: "search"; case .watch(let e, _): "watch\(e.id)"; case .collection(let c): "collection\(c.id)"; case .achievement(let a): "achievement\(a.id)"; case .tonight: "tonight"; case .settings: "settings"; case .addToCollection(let id): "add-to-\(id)"; case .franchise(let id, let query, let source): "franchise-\(id?.uuidString ?? query)-\(source ?? 0)"; case .rating(let id): "rating-\(id)"; case .award(let id): "award-\(id)"; case .pickWatch: "pick-watch"; case .franchisePreview(let source, let id): "preview-\(source.id)-\(id?.uuidString ?? "new")"; case .plannedMovie(let movie, _): "planned-\(movie.id)"; case .recap(let id): "recap-\(id)" } }
+    case movieBatch(Set<UUID>)
+    var id: String { switch self { case .movie(let m): "movie\(m.id)"; case .search: "search"; case .watch(let e, _): "watch\(e.id)"; case .collection(let c): "collection\(c.id)"; case .achievement(let a): "achievement\(a.id)"; case .tonight: "tonight"; case .settings: "settings"; case .addToCollection(let id): "add-to-\(id)"; case .franchise(let id, let query, let source): "franchise-\(id?.uuidString ?? query)-\(source ?? 0)"; case .rating(let id): "rating-\(id)"; case .award(let id): "award-\(id)"; case .pickWatch: "pick-watch"; case .franchisePreview(let source, let id): "preview-\(source.id)-\(id?.uuidString ?? "new")"; case .plannedMovie(let movie, _): "planned-\(movie.id)"; case .recap(let id): "recap-\(id)"; case .movieBatch: "movie-batch" } }
 }
 typealias DerivedState = LibrarySnapshot
 

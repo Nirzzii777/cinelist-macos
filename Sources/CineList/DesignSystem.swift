@@ -122,9 +122,11 @@ struct PosterView: View {
 struct MovieCard: View {
     @EnvironmentObject var store: AppStore
     var movie: Movie
+    var isSelected: Bool?
+    var activate: () -> Void
     @State private var hovered = false
     var body: some View {
-        Button { store.show(movie.id) } label: {
+        Button(action: activate) {
             VStack(alignment: .leading, spacing: 7) {
                 PosterView(movie: movie, directory: store.directory)
                     .overlay(alignment: .topTrailing) {
@@ -133,7 +135,18 @@ struct MovieCard: View {
                                 .foregroundStyle(.white).background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 4)).padding(7)
                         }
                     }
-                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(hovered ? Palette.accent : .clear, lineWidth: 1.5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(hovered || isSelected == true ? Palette.accent : .clear, lineWidth: 1.5))
+                    .overlay(alignment: .topLeading) {
+                        if let isSelected {
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(isSelected ? Palette.accent : Palette.secondary)
+                                .frame(width: 30, height: 30)
+                                .background(Palette.surface, in: Circle())
+                                .padding(7)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 Text(movie.title).font(.system(size: 13, weight: .semibold)).lineLimit(2, reservesSpace: true)
                     .multilineTextAlignment(.leading).foregroundStyle(.primary)
                 Text([movie.year.map(String.init), movie.runtime.map { localized("\($0) мин") }].compactMap { $0 }.joined(separator: " · "))
@@ -144,20 +157,27 @@ struct MovieCard: View {
                 }
             }.contentShape(Rectangle())
         }.buttonStyle(.plain).onHover { hovered = $0 }.help(movie.title)
+            .accessibilityAddTraits(isSelected == true ? [.isSelected] : [])
             .contextMenu {
-                Button(localized("Добавить просмотр"), systemImage: "play.circle") { store.addWatch(movie.id) }
-                Button(movie.favorite ? localized("Убрать из избранного") : localized("В избранное"), systemImage: "heart") { store.toggleFavorite(movie.id) }
-                Button(localized("Изменить очередь"), systemImage: "bookmark") { store.toggleQueue(movie.id) }
-                Button(localized("Редактировать"), systemImage: "pencil") { store.sheet = .movie(movie) }
+                if isSelected == nil {
+                    Button(localized("Добавить просмотр"), systemImage: "play.circle") { store.addWatch(movie.id) }
+                    Button(movie.favorite ? localized("Убрать из избранного") : localized("В избранное"), systemImage: "heart") { store.toggleFavorite(movie.id) }
+                    Button(localized("Изменить очередь"), systemImage: "bookmark") { store.toggleQueue(movie.id) }
+                    Button(localized("Редактировать"), systemImage: "pencil") { store.sheet = .movie(movie) }
+                }
             }
     }
 }
 struct MovieGrid: View {
     @EnvironmentObject var store: AppStore
     var movies: [Movie]
+    var selection: Set<UUID>?
+    var activate: (UUID) -> Void
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(store.archive.settings.cardSize), maximum: CGFloat(store.archive.settings.cardSize) * 1.25), spacing: 18, alignment: .top)], alignment: .leading, spacing: 24) {
-            ForEach(movies) { MovieCard(movie: $0) }
+            ForEach(movies) { movie in
+                MovieCard(movie: movie, isSelected: selection?.contains(movie.id)) { activate(movie.id) }
+            }
         }
     }
 }

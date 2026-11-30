@@ -16,6 +16,7 @@ Open CINELIST. Choose a language on the welcome screen or under **Settings → G
 2. Select **Add movie** or **Add series**. Enter the details yourself or search TMDB. You can put a title on the watchlist and choose its priority as you add it.
 3. Select **Log a viewing** on a movie's details page or mark an episode on a series page. The diary shows viewing dates and ratings.
 4. Open **Collections** to group titles. In **Plot recaps**, you can save the main events and ending of a movie you've watched.
+5. In the movie library, click **Select movies** in grid or table view. Mark the movies and click **Edit selected** to add a tag, change watchlist priority, or add them to a collection. Review the changes for each movie before clicking **Apply**.
 
 ## Connect TMDB
 
@@ -35,7 +36,7 @@ Run these commands from the project directory.
 
 ```sh
 ./Scripts/build-app.sh
-open dist/CINELIST-4.1.0.app
+open dist/CINELIST-1.1.0.app
 ```
 
 The script builds for your Mac's architecture and writes an app and ZIP to the `dist` directory. You can move the app to Applications. The build uses an ad hoc signature for local use. Developer ID signing and notarization are available for distribution. [Apple's distribution guide](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)

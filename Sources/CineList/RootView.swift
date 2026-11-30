@@ -88,6 +88,7 @@ struct SheetHost: View {
         Group {
             switch route {
             case .movie(let m): MovieEditor(movie: m)
+            case .movieBatch(let ids): MovieBatchEditor(movieIDs: ids)
             case .plannedMovie(let m, let priority): MovieEditor(movie: m, initialQueue: true, initialPriority: priority)
             case .franchisePreview(let source, let destination): FranchiseImportView(destination: destination, preview: source)
             case .search: TMDBSearchView()

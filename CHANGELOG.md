@@ -1,6 +1,18 @@
 # Changelog / Изменения
 
-## 4.1.0
+## 1.1.0
+
+### English
+
+- Select multiple movies in grid or table view to add a tag, change watchlist priority, or add them to a collection or franchise.
+- Preview the result for every selected movie before applying the change. The preview identifies movies that already match the chosen action and movies outside the watchlist when changing priority.
+
+### Русский
+
+- Выберите несколько фильмов в сетке или таблице, чтобы добавить тег, изменить приоритет в «Хочу посмотреть» или пополнить подборку или франшизу.
+- Перед применением виден результат для каждого выбранного фильма. При смене приоритета предпросмотр отмечает фильмы вне очереди и фильмы, у которых уже стоит нужный приоритет.
+
+## 1.0.0
 
 ### English
 
